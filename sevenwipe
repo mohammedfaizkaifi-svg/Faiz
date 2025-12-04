@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seven Wipe - Premium Doorstep Car Wash</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+                400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+                800: '#166534', 900: '#064e3b', 950: '#022c22',
+              },
+              accent: {
+                500: '#0ea5e9', 600: '#0284c7', 400: '#38bdf8'
+              }
+            },
+            animation: {
+              'fade-in': 'fadeIn 0.3s ease-out forwards',
+              'slide-up': 'slideUp 0.4s ease-out forwards',
+              'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            },
+            keyframes: {
+              fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+              slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body { font-family: 'Inter', sans-serif; scroll-behavior: smooth; }
+      /* Custom Scrollbar for Modal */
+      .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background-color: transparent; }
+    </style>
+</head>
+<body class="bg-white text-slate-900 font-sans antialiased">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { createRoot } = ReactDOM;
+        
+        // Load Icons from Lucide Global
+        const { 
+            ShieldCheck, Calendar, SprayCan, Wind, Droplets, Sparkles, CircleDot, 
+            CheckCircle2, Star, Quote, ChevronDown, ChevronUp, Phone, MessageCircle, 
+            Facebook, Instagram, Twitter, Menu, X, Check, Info, Zap, Car, Clock, 
+            Home, Smile, Award, ThumbsUp, Banknote, CheckCircle 
+        } = lucide;
+
+        // --- CONSTANTS & DATA ---
+        const PRICING_DATA = [
+            {
+                id: 'WEEKLY',
+                title: 'Weekly Plan',
+                subtitle: '1 Cleaning Per Week',
+                description: 'Perfect for cars that are not used daily. Maintains a fresh look.',
+                plans: [
+                    { name: 'Basic', price: 499, mrp: 699, exterior: 3, interior: 1, servicesPerMonth: 4, recommended: true },
+                    { name: 'Standard', price: 599, mrp: 799, exterior: 2, interior: 2, servicesPerMonth: 4 },
+                    { name: 'Premium', price: 699, mrp: 999, exterior: 0, interior: 4, servicesPerMonth: 4 },
+                ]
+            },
+            {
+                id: 'ALTERNATE',
+                title: 'Alternate Days',
+                subtitle: '3-4 Cleanings Per Week',
+                description: 'Keep your car shining throughout the week.',
+                plans: [
+                    { name: 'Basic', price: 1199, mrp: 1599, exterior: 12, interior: 1, servicesPerMonth: 13 },
+                    { name: 'Standard', price: 1249, mrp: 1699, exterior: 11, interior: 2, servicesPerMonth: 13, recommended: true },
+                    { name: 'Premium', price: 1299, mrp: 1899, exterior: 9, interior: 4, servicesPerMonth: 13 },
+                ]
+            },
+            {
+                id: 'DAILY',
+                title: 'Daily Plan',
+                subtitle: '6 Days Per Week',
+                description: 'The ultimate care package. Showroom shine every single day.',
+                plans: [
+                    { name: 'Basic', price: 1799, mrp: 2499, exterior: 25, interior: 1, servicesPerMonth: 26 },
+                    { name: 'Standard', price: 1899, mrp: 2599, exterior: 24, interior: 2, servicesPerMonth: 26, recommended: true },
+                    { name: 'Premium', price: 1999, mrp: 2799, exterior: 22, interior: 4, servicesPerMonth: 26 },
+                ]
+            }
+        ];
+
+        const PROCESS_STEPS = [
+            { title: 'Dust Clear (Fully)', desc: 'Complete removal of loose dust particles.', icon: Wind },
+            { title: 'Premium Spray', desc: 'Application of premium quality cleaning solution.', icon: SprayCan },
+            { title: 'Microfiber Wipe', desc: 'High-quality clean microfiber cloth wiping.', icon: Droplets },
+            { title: 'Scratch Removal & Dry', desc: 'Removing all scratches and drying all car.', icon: ShieldCheck },
+            { title: 'Interior & Glass', desc: 'Interior cleaning + glass shining.', icon: Sparkles },
+            { title: 'Interior Vacuum', desc: 'Thorough vacuuming of every corner.', icon: Wind },
+            { title: 'Polishing', desc: 'Tyre alloy tyre Polishing + separate dashboard Polishing.', icon: CircleDot },
+        ];
+
+        const TESTIMONIALS = [
+            { id: 1, name: "Rahul Sharma", role: "Daily Commuter", content: "The alternate day plan is a lifesaver. Coming out to a clean car every other morning just sets the right mood for the day. The money-back guarantee gave me the confidence to try them.", rating: 5 },
+            { id: 2, name: "Priya Patel", role: "Business Owner", content: "I was skeptical about the 'Friday Holiday' rule, but their consistency on the other 6 days is unmatched. Professional staff and they actually use good quality cloth.", rating: 5 },
+            { id: 3, name: "Vikram Singh", role: "Car Enthusiast", content: "The 7-step process isn't just marketing. My car looks showroom ready. I had one small issue once, called them, and they fixed it immediately. True to their guarantee.", rating: 4 }
+        ];
+
+        const FAQS = [
+            { question: "What is your Money Back Guarantee policy?", answer: "If you're not satisfied with any service, notify us within 2 hours of service completion. We'll either re-clean your vehicle immediately or refund 100% of that service's cost. Your satisfaction is our priority." },
+            { question: "Why is Friday a holiday?", answer: "Friday is our team's weekly off across all subscription plans. This ensures our staff is well-rested to provide high-quality service for the rest of the week." },
+            { question: "How do I pay for the subscription?", answer: "We accept all major payment methods including UPI, Credit/Debit Cards, and Net Banking. Subscriptions are prepaid monthly." },
+            { question: "Do you bring your own water and electricity?", answer: "Our team comes equipped with specialized kits. We may require a small amount of water, but we use water-efficient pressure techniques. We do not usually need electricity access for exterior washes." }
+        ];
+
+        // --- REUSABLE COMPONENTS ---
+
+        const Button = ({ children, variant = 'primary', size = 'md', fullWidth = false, className = '', onClick, type = 'button', disabled = false }) => {
+            const baseStyles = "inline-flex items-center justify-center rounded-lg font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2";
+            const variants = {
+                primary: "bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500 shadow-md",
+                secondary: "bg-white text-brand-700 border border-brand-200 hover:bg-brand-50 focus:ring-brand-500 shadow-sm",
+                outline: "bg-transparent border-2 border-white text-white hover:bg-white/10 focus:ring-white",
+                accent: "bg-accent-500 text-white hover:bg-accent-600 focus:ring-accent-500 shadow-md",
+            };
+            const sizes = { sm: "px-3 py-1.5 text-sm", md: "px-5 py-2.5 text-base", lg: "px-8 py-3.5 text-lg" };
+            const width = fullWidth ? "w-full" : "";
+            
+            return (
+                <button type={type} onClick={onClick} disabled={disabled} className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${width} ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                    {children}
+                </button>
+            );
+        };
+
+        const Logo = ({ className = "h-10 w-auto", light = false }) => {
+            const textColor = light ? "text-white" : "text-brand-900";
+            return (
+                <div className={`flex items-center gap-2 ${className}`}>
+                    <div className="relative w-10 h-10 flex-shrink-0">
+                        <svg viewBox="0 0 100 100" fill="none" className="w-full h-full">
+                            <path d="M20 20 H 80 L 45 90" stroke="currentColor" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" className={light ? "text-white" : "text-brand-800"} />
+                            <path d="M80 20 Q 95 10 95 35 Q 95 60 65 50 Q 55 45 80 20" fill="currentColor" className="text-brand-500" />
+                            <path d="M80 20 Q 85 35 65 50" stroke="white" strokeWidth="2" strokeLinecap="round" />
+                            <path d="M55 55 Q 55 50 60 50 Q 65 50 65 55 Q 65 65 60 65 Q 55 65 55 55" fill="currentColor" className="text-accent-500" />
+                            <path d="M60 45 C 60 45 50 60 50 70 A 10 10 0 0 0 70 70 C 70 60 60 45 60 45 Z" fill="currentColor" className="text-accent-500" />
+                        </svg>
+                    </div>
+                    <div className={`flex flex-col leading-none ${textColor}`}>
+                        <span className="font-extrabold text-xl tracking-tight">SEVEN<span className="text-brand-500">WIPE</span></span>
+                        <span className="text-[0.65rem] font-medium tracking-widest uppercase opacity-80">Premium Car Spa</span>
+                    </div>
+                </div>
+            );
+        };
+
+        const BookingModal = ({ isOpen, onClose, preSelectedPlan, preSelectedFrequency }) => {
+            if (!isOpen) return null;
+
+            const CAR_MAKES = ["Maruti Suzuki", "Hyundai", "Tata Motors", "Mahindra", "Toyota", "Honda", "Kia", "MG", "Volkswagen", "Skoda", "Renault", "Nissan", "BMW", "Mercedes-Benz", "Audi", "Other"];
+            const CAR_TYPES = ["Hatchback", "Sedan", "Compact SUV", "SUV", "MUV/MPV", "Luxury"];
+            const TIME_SLOTS = ["6:00 AM - 8:00 AM (Early Bird)", "7:00 AM - 9:00 AM (Office Rush)", "8:00 AM - 10:00 AM (Late Morning)"];
+
+            const [formData, setFormData] = useState({ frequency: 'WEEKLY', plan: 'Basic', name: '', phone: '', altPhone: '', address: '', carMake: 'Maruti Suzuki', carModel: '', carType: 'Hatchback', vehicleNumber: '', timeSlot: TIME_SLOTS[0] });
+            const [loading, setLoading] = useState(false);
+            const [isSuccess, setIsSuccess] = useState(false);
+            const [paymentId, setPaymentId] = useState('');
+
+            useEffect(() => {
+                if (isOpen) {
+                    setFormData(prev => ({ ...prev, plan: preSelectedPlan || prev.plan || 'Basic', frequency: preSelectedFrequency || prev.frequency || 'WEEKLY', timeSlot: TIME_SLOTS[0] }));
+                    setIsSuccess(false);
+                    setPaymentId('');
+                }
+            }, [isOpen, preSelectedPlan, preSelectedFrequency]);
+
+            const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+
+            const getPrice = () => {
+                const frequencyGroup = PRICING_DATA.find(p => p.id === formData.frequency);
+                const planDetails = frequencyGroup?.plans.find(p => p.name === formData.plan);
+                return planDetails ? planDetails.price : 0;
+            };
+            const currentPrice = getPrice();
+
+            const handlePayment = async (e) => {
+                e.preventDefault();
+                if (currentPrice <= 0) return alert("Invalid plan selection.");
+                setLoading(true);
+
+                const options = {
+                    key: "rzp_live_RkOw0kwAAVKEiV", // Your Live Key Injected
+                    amount: currentPrice * 100,
+                    currency: "INR",
+                    name: "Seven Wipe",
+                    description: `${formData.plan} Plan (${formData.frequency})`,
+                    image: "https://cdn-icons-png.flaticon.com/512/3058/3058995.png",
+                    handler: function (response) {
+                        setPaymentId(response.razorpay_payment_id);
+                        setIsSuccess(true);
+                        setLoading(false);
+                        const text = `*✅ NEW PAID ORDER!* 🚗%0A%0A*Payment ID:* ${response.razorpay_payment_id}%0A*Amount Paid:* ₹${currentPrice}%0A--------------------------------%0A*Plan:* ${formData.plan} (${formData.frequency})%0A*Pref. Time:* ${formData.timeSlot}%0A*Customer Name:* ${formData.name}%0A*Phone:* ${formData.phone}%0A*Car:* ${formData.carMake} ${formData.carModel}%0A*Address:* ${formData.address}%0A%0A_Please assign a cleaner ASAP._`;
+                        window.open(`https://wa.me/917026321860?text=${text}`, '_blank');
+                    },
+                    prefill: { name: formData.name, contact: formData.phone },
+                    notes: { address: formData.address },
+                    theme: { color: "#16a34a" }
+                };
+
+                try {
+                    const rzp = new window.Razorpay(options);
+                    rzp.open();
+                    rzp.on('payment.failed', function (response){ alert("Payment Failed: " + response.error.description); setLoading(false); });
+                } catch (error) {
+                    console.error("Razorpay Error:", error);
+                    alert("Something went wrong initializing payment. Please try again.");
+                    setLoading(false);
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose}>
+                    <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden relative animate-slide-up max-h-[90vh] custom-scrollbar overflow-y-auto" onClick={e => e.stopPropagation()}>
+                        {!isSuccess && (
+                            <div className="bg-brand-600 p-6 text-white sticky top-0 z-10">
+                                <button onClick={onClose} className="absolute top-4 right-4 text-brand-200 hover:text-white transition-colors"><X className="w-6 h-6" /></button>
+                                <h2 className="text-2xl font-bold">Complete Your Booking</h2>
+                                <div className="flex items-center mt-2 text-brand-100 text-sm"><ShieldCheck className="w-4 h-4 mr-1 text-accent-400" /><span>Secure Payment via Razorpay</span></div>
+                            </div>
+                        )}
+                        <div className={isSuccess ? "p-0" : "p-6"}>
+                            {isSuccess ? (
+                                <div className="p-8 text-center animate-fade-in bg-white">
+                                    <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner"><CheckCircle className="w-10 h-10 text-green-600" /></div>
+                                    <h2 className="text-3xl font-bold text-slate-900 mb-2">Booking Confirmed!</h2>
+                                    <p className="text-slate-600 mb-8">Thank you, {formData.name}. Your payment was successful.</p>
+                                    <Button fullWidth onClick={onClose} size="lg" className="bg-brand-600 hover:bg-brand-700">Done</Button>
+                                </div>
+                            ) : (
+                                <form className="space-y-5" onSubmit={handlePayment}>
+                                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">Selected Plan</label>
+                                            <span className={`font-bold text-lg ${currentPrice > 0 ? 'text-brand-600' : 'text-red-500'}`}>{currentPrice > 0 ? `₹${currentPrice}` : 'Unavailable'}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div><label className="block text-xs text-slate-500 mb-1">Frequency</label><select name="frequency" value={formData.frequency} onChange={handleChange} className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-brand-500 text-sm font-medium">{PRICING_DATA.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}</select></div>
+                                            <div><label className="block text-xs text-slate-500 mb-1">Tier</label><select name="plan" value={formData.plan} onChange={handleChange} className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-brand-500 text-sm font-medium"><option value="Basic">Basic</option><option value="Standard">Standard</option><option value="Premium">Premium</option></select></div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                         <label className="flex items-center text-sm font-medium text-slate-700 mb-2"><Car className="w-4 h-4 mr-1.5 text-brand-600" /> Vehicle Details</label>
+                                         <div className="grid grid-cols-2 gap-3 mb-3">
+                                            <select name="carMake" value={formData.carMake} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">{CAR_MAKES.map(m => <option key={m} value={m}>{m}</option>)}</select>
+                                            <select name="carType" value={formData.carType} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">{CAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}</select>
+                                         </div>
+                                         <div className="grid grid-cols-2 gap-3">
+                                            <input type="text" name="carModel" value={formData.carModel} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" placeholder="Model (e.g. Swift)" />
+                                            <input type="text" name="vehicleNumber" value={formData.vehicleNumber} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm uppercase" placeholder="Vehicle No" />
+                                         </div>
+                                    </div>
+                                    <div>
+                                         <label className="flex items-center text-sm font-medium text-slate-700 mb-2"><Clock className="w-4 h-4 mr-1.5 text-brand-600" /> Preferred Cleaning Time</label>
+                                         <select name="timeSlot" value={formData.timeSlot} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-medium bg-brand-50 border-brand-200 text-brand-900 focus:ring-brand-500">{TIME_SLOTS.map(s => <option key={s} value={s}>{s}</option>)}</select>
+                                    </div>
+                                    <div className="space-y-3">
+                                        <input type="text" name="name" value={formData.name} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="Full Name" />
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <input type="tel" name="phone" value={formData.phone} onChange={handleChange} required className="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="Phone Number" />
+                                            <input type="tel" name="altPhone" value={formData.altPhone} onChange={handleChange} className="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="Alt Phone (Opt)" />
+                                        </div>
+                                        <textarea name="address" value={formData.address} onChange={handleChange} required rows={2} className="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="Complete Address"></textarea>
+                                    </div>
+                                    <Button fullWidth size="lg" type="submit" disabled={loading || currentPrice <= 0}>{loading ? 'Processing...' : (currentPrice > 0 ? `Pay ₹${currentPrice} & Book Now` : 'Select Valid Plan')}</Button>
+                                </form>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const Pricing = ({ onSelectPlan }) => {
+            const [activeFrequency, setActiveFrequency] = useState('WEEKLY');
+            const activeData = PRICING_DATA.find(d => d.id === activeFrequency) || PRICING_DATA[0];
+
+            return (
+                <section id="pricing" className="py-20 bg-white">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center max-w-3xl mx-auto mb-12">
+                            <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-4">Transparent Pricing</h2>
+                            <p className="text-xl text-slate-600 mb-8">Choose the frequency that suits your lifestyle.</p>
+                            <div className="inline-flex bg-slate-100 p-1.5 rounded-xl overflow-x-auto max-w-full">
+                                {PRICING_DATA.map((item) => (
+                                    <button key={item.id} onClick={() => setActiveFrequency(item.id)} className={`px-6 py-2.5 rounded-lg text-sm font-bold transition-all whitespace-nowrap ${activeFrequency === item.id ? 'bg-white text-brand-600 shadow-sm ring-1 ring-black/5' : 'text-slate-500 hover:text-slate-900'}`}>{item.title}</button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="text-center mb-10">
+                            <h3 className="text-2xl font-bold text-slate-800">{activeData.subtitle}</h3>
+                            <p className="text-slate-500">{activeData.description}</p>
+                            <div className="mt-4 inline-flex items-center text-amber-600 bg-amber-50 px-3 py-1 rounded-full text-sm font-medium border border-amber-200"><Info className="w-4 h-4 mr-2" />Friday is a holiday for all plans</div>
+                        </div>
+                        <div className="grid md:grid-cols-3 gap-8">
+                            {activeData.plans.map((plan, index) => {
+                                const discount = Math.round(((plan.mrp - plan.price) / plan.mrp) * 100);
+                                return (
+                                    <div key={index} className={`relative bg-white rounded-2xl border ${plan.recommended ? 'border-brand-500 shadow-xl scale-105 z-10 ring-2 ring-brand-500/20' : 'border-slate-200 shadow-lg hover:border-brand-300'} flex flex-col overflow-hidden transition-all duration-300`}>
+                                        {plan.recommended && (<div className={`absolute top-0 inset-x-0 text-white text-xs font-bold uppercase tracking-wider py-2 text-center shadow-sm ${plan.price === 499 ? 'bg-gradient-to-r from-red-600 to-red-500' : 'bg-brand-500'}`}>{plan.price === 499 ? '🔥 Best Starter Deal' : 'Most Popular'}</div>)}
+                                        <div className="p-8 flex-grow">
+                                            <h3 className="text-xl font-bold text-slate-900 mb-4">{plan.name}</h3>
+                                            <div className="mb-6">
+                                                <div className="flex items-center gap-2 mb-1"><span className="text-slate-400 line-through text-lg font-medium">₹{plan.mrp}</span><span className="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-full border border-brand-200">{discount}% OFF</span></div>
+                                                <div className="flex items-baseline"><span className={`text-5xl font-extrabold ${plan.recommended && plan.price === 499 ? 'text-red-600' : 'text-slate-900'}`}>₹{plan.price}</span><span className="text-slate-500 ml-2 font-medium">/mo</span></div>
+                                            </div>
+                                            <ul className="space-y-4 mb-8">
+                                                <li className="flex items-center text-slate-700"><div className="bg-brand-100 p-1 rounded mr-3"><Check className="w-4 h-4 text-brand-600" /></div><span className="font-semibold">{plan.servicesPerMonth} Services</span> <span className="text-slate-500 ml-1">per month</span></li>
+                                                <li className="flex items-center text-slate-700"><div className="bg-blue-100 p-1 rounded mr-3"><span className="w-4 h-4 flex items-center justify-center font-bold text-xs text-blue-700">E</span></div><span>{plan.exterior} Exterior Cleanings</span></li>
+                                                <li className="flex items-center text-slate-700"><div className="bg-teal-100 p-1 rounded mr-3"><span className="w-4 h-4 flex items-center justify-center font-bold text-xs text-teal-700">I</span></div><span>{plan.interior} Interior Cleanings</span></li>
+                                                <li className="flex items-center text-green-700 font-medium pt-2 border-t border-dashed border-slate-200 mt-2"><ShieldCheck className="w-5 h-5 mr-2 text-green-500" />Money Back Guarantee</li>
+                                            </ul>
+                                        </div>
+                                        <div className="p-8 pt-0 mt-auto">
+                                            <Button fullWidth variant={plan.recommended ? 'primary' : 'outline'} className={`${!plan.recommended ? '!text-brand-600 !border-brand-200 hover:!bg-brand-50' : ''} ${plan.recommended && plan.price === 499 ? 'bg-red-600 hover:bg-red-700 animate-pulse' : ''}`} onClick={() => onSelectPlan(plan.name, activeData.id)}>
+                                                {plan.price === 499 ? <span className="flex items-center justify-center"><Zap className="w-4 h-4 mr-2 fill-current" />Grab Deal @ ₹499</span> : `Select ${plan.name}`}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // --- MAIN APP COMPONENT ---
+        const App = () => {
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [selectedPlanDetails, setSelectedPlanDetails] = useState({ plan: 'Basic', frequency: 'WEEKLY' });
+
+            const handleBookNow = () => { setIsModalOpen(true); };
+            const handleSelectPlan = (plan, frequency) => { setSelectedPlanDetails({ plan, frequency }); setIsModalOpen(true); };
+
+            return (
+                <div className="min-h-screen bg-white">
+                    {/* HEADER */}
+                    <header className="fixed top-0 w-full z-50 bg-white/95 backdrop-blur-md shadow-md py-2">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                            <Logo />
+                            <nav className="hidden md:flex space-x-8 items-center">
+                                {['How It Works', 'Pricing', 'Guarantee', 'Reviews'].map((link) => (
+                                    <a key={link} href={`#${link.toLowerCase().replace(/ /g, '-')}`} className="text-slate-600 hover:text-brand-600 font-medium text-sm uppercase tracking-wide">{link}</a>
+                                ))}
+                                <Button variant="primary" size="sm" onClick={handleBookNow}>Book Now</Button>
+                            </nav>
+                            <Button variant="primary" size="sm" onClick={handleBookNow} className="md:hidden">Book Now</Button>
+                        </div>
+                    </header>
+
+                    <main>
+                        {/* HERO SECTION */}
+                        <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 bg-brand-900 overflow-hidden min-h-[90vh] flex items-center">
+                            <div className="absolute top-0 right-0 w-2/3 h-full bg-brand-800 rounded-l-full opacity-20 transform translate-x-1/3 skew-x-12"></div>
+                            <div className="absolute bottom-0 left-0 w-1/2 h-2/3 bg-brand-950 rounded-r-full opacity-30 transform -translate-x-1/4"></div>
+                            <div className="absolute inset-0 z-0 opacity-10 mix-blend-overlay">
+                                <img src="https://images.unsplash.com/photo-1601362840469-51e4d8d58785?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80" alt="Car Wash" className="w-full h-full object-cover filter grayscale" />
+                            </div>
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid lg:grid-cols-2 gap-12 items-center">
+                                <div className="text-left animate-slide-up">
+                                    <div className="inline-flex items-center bg-brand-800/50 border border-brand-700 rounded-full px-4 py-1.5 mb-8 backdrop-blur-md">
+                                        <Star className="w-4 h-4 text-yellow-400 mr-2 fill-current" /><span className="text-brand-100 font-bold text-xs tracking-widest uppercase">Premium Doorstep Care</span>
+                                    </div>
+                                    <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-6 leading-[1.1]">Green Care for <br/><span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-accent-400">Your Machine</span></h1>
+                                    <p className="text-lg md:text-xl text-brand-100 mb-10 max-w-lg leading-relaxed font-light">Experience luxury showroom shine without moving an inch. <strong className="text-white font-semibold">Eco-friendly, low-water technology</strong> that protects your paint.</p>
+                                    <div className="flex flex-col gap-4 mb-12">
+                                        <div className="flex flex-col sm:flex-row gap-4">
+                                            <Button variant="primary" size="lg" onClick={handleBookNow} className="shadow-xl shadow-brand-900/50 !px-8 !py-4 text-lg">Start Subscription</Button>
+                                            <Button variant="outline" size="lg" onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })} className="!border-brand-700 !text-brand-100 hover:!bg-brand-800 !px-8 !py-4">View Plans</Button>
+                                        </div>
+                                        <Button variant="secondary" size="lg" onClick={() => window.location.href='tel:+917026321860'} className="!px-8 !py-3 text-lg font-bold flex items-center justify-center gap-2 shadow-lg sm:w-fit"><Phone className="w-5 h-5 fill-current" />Call Us: +91 7026321860</Button>
+                                    </div>
+                                    <div className="flex items-center gap-6 text-brand-200 text-sm font-medium">
+                                        <div className="flex items-center"><ShieldCheck className="w-5 h-5 text-brand-400 mr-2" />Money Back Guarantee</div>
+                                        <div className="w-1 h-1 bg-brand-700 rounded-full"></div>
+                                        <div className="flex items-center"><Droplets className="w-5 h-5 text-accent-400 mr-2" />Save 90% Water</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* TRUST BADGES */}
+                        <section className="py-12 bg-white shadow-sm border-b border-gray-100 relative z-20 -mt-8 mx-4 md:mx-auto max-w-7xl rounded-xl">
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 px-4">
+                                {[{ icon: ShieldCheck, title: "Money Back Guarantee", desc: "100% refund if unsatisfied" }, { icon: Award, title: "Professional Service", desc: "Trained & verified staff" }, { icon: ThumbsUp, title: "Quality Assured", desc: "Premium cleaning agents" }, { icon: Sparkles, title: "7-Step Process", desc: "Detailed perfection" }].map((b, i) => (
+                                    <div key={i} className="flex flex-col items-center text-center group hover:-translate-y-1 transition-transform duration-300">
+                                        <div className="bg-brand-50 p-4 rounded-full mb-4 group-hover:bg-brand-100 transition-colors"><b.icon className="w-8 h-8 text-brand-600" /></div>
+                                        <h3 className="font-bold text-slate-800 mb-1">{b.title}</h3><p className="text-sm text-slate-500">{b.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        {/* PROCESS SECTION */}
+                        <section id="how-it-works" className="py-20 bg-slate-50">
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                                <div className="text-center mb-16"><h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">How It Works</h2><p className="text-lg text-slate-600">Get a sparkling clean car in 4 simple steps</p></div>
+                                <div className="grid md:grid-cols-4 gap-8 relative mb-24">
+                                    <div className="hidden md:block absolute top-12 left-[10%] right-[10%] h-0.5 bg-brand-200 -z-10" />
+                                    {[{ icon: Calendar, title: "1. Choose Plan", desc: "Select frequency that fits your needs" }, { icon: Car, title: "2. Book Service", desc: "Fill details & confirm subscription" }, { icon: Home, title: "3. We Arrive", desc: "Expert team comes to your doorstep" }, { icon: Smile, title: "4. Enjoy", desc: "Drive a showroom-clean car daily" }].map((step, idx) => (
+                                        <div key={idx} className="bg-white md:bg-transparent p-6 rounded-xl md:p-0 flex flex-col items-center text-center shadow-sm md:shadow-none border border-slate-100 md:border-none">
+                                            <div className="w-24 h-24 bg-white rounded-full border-4 border-brand-100 flex items-center justify-center mb-6 shadow-sm z-10"><step.icon className="w-10 h-10 text-brand-600" /></div>
+                                            <h3 className="text-xl font-bold text-slate-900 mb-2">{step.title}</h3><p className="text-slate-600">{step.desc}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="bg-white rounded-3xl p-8 md:p-12 shadow-xl border border-slate-100 overflow-hidden relative">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-brand-50 rounded-bl-full -mr-16 -mt-16 opacity-50"></div>
+                                    <div className="grid lg:grid-cols-2 gap-12 items-center relative z-10">
+                                        <div>
+                                            <div className="inline-block px-4 py-1.5 bg-brand-100 text-brand-700 font-semibold rounded-full text-sm mb-4">The Seven Wipe Difference</div>
+                                            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-6">Our Specialized 7-Step Cleaning Process</h2>
+                                            <p className="text-lg text-slate-600 mb-8">We don't just wash; we detail. Our proprietary 7-step process ensures every inch of your vehicle receives expert attention without damaging the paint.</p>
+                                        </div>
+                                        <div className="space-y-4">
+                                            {PROCESS_STEPS.map((step, index) => (
+                                                <div key={index} className="flex items-start p-4 rounded-lg hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-100">
+                                                    <div className="bg-brand-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 mt-1 mr-4 shadow-md">{index + 1}</div>
+                                                    <div><h4 className="font-bold text-slate-900 text-lg">{step.title}</h4><p className="text-slate-500 text-sm">{step.desc}</p></div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <Pricing onSelectPlan={handleSelectPlan} />
+
+                        {/* GUARANTEE SECTION */}
+                        <section id="guarantee" className="py-20 bg-white">
+                            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+                                <div className="bg-gradient-to-br from-accent-500 to-emerald-700 rounded-3xl p-8 md:p-16 text-center text-white shadow-2xl relative overflow-hidden">
+                                    <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none"><div className="absolute right-0 top-0 transform translate-x-1/3 -translate-y-1/3"><ShieldCheck className="w-96 h-96" /></div></div>
+                                    <div className="relative z-10">
+                                        <div className="inline-flex items-center justify-center p-3 bg-white/20 backdrop-blur-sm rounded-full mb-8"><Banknote className="w-8 h-8 mr-3" /><span className="font-bold text-lg">Risk-Free Subscription</span></div>
+                                        <h2 className="text-3xl md:text-5xl font-bold mb-6">Your Satisfaction Guaranteed <br/> Or Your Money Back</h2>
+                                        <p className="text-xl md:text-2xl text-emerald-100 mb-10 max-w-3xl mx-auto font-light leading-relaxed">"We're so confident in our 7-step cleaning process that if you're not completely satisfied with any service, we'll refund your money. No questions asked."</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* REVIEWS SECTION */}
+                        <section id="reviews" className="py-20 bg-slate-50">
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                                <div className="text-center mb-16"><h2 className="text-3xl font-bold text-slate-900">Loved by Car Owners</h2></div>
+                                <div className="grid md:grid-cols-3 gap-8">
+                                    {TESTIMONIALS.map((t) => (
+                                        <div key={t.id} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+                                            <div className="flex text-amber-400 mb-4">{[...Array(5)].map((_, i) => <Star key={i} className={`w-5 h-5 ${i < t.rating ? 'fill-current' : 'text-gray-300'}`} />)}</div>
+                                            <Quote className="w-8 h-8 text-brand-200 mb-4" /><p className="text-slate-700 italic mb-6 flex-grow">"{t.content}"</p>
+                                            <div className="flex items-center mt-auto pt-4 border-t border-slate-100"><div className="w-10 h-10 bg-brand-100 rounded-full flex items-center justify-center font-bold text-brand-600">{t.name.charAt(0)}</div><div className="ml-3"><p className="font-bold text-slate-900 text-sm">{t.name}</p><p className="text-slate-500 text-xs">{t.role}</p></div></div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </section>
+
+                        {/* CONTACT SECTION */}
+                        <section id="contact" className="py-20 bg-slate-900 text-white">
+                            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-2 gap-16 items-center">
+                                <div>
+                                    <h2 className="text-3xl font-bold mb-6">Get In Touch</h2>
+                                    <p className="text-slate-300 mb-8">Have questions? Contact us to discuss service availability.</p>
+                                    <div className="space-y-8">
+                                        <div className="flex items-start"><div className="bg-brand-600 p-3 rounded-2xl mr-4 shrink-0 shadow-lg shadow-brand-900/50"><Phone className="w-6 h-6" /></div><div><h4 className="font-bold text-lg">Phone Support</h4><p className="text-slate-300">+91 7026321860</p></div></div>
+                                        <div className="flex items-start"><div className="bg-[#25D366] p-3 rounded-2xl mr-4 shrink-0 shadow-lg shadow-green-900/20"><MessageCircle className="w-6 h-6" /></div><div><h4 className="font-bold text-lg">WhatsApp</h4><a href="https://wa.me/917026321860" target="_blank" className="text-brand-400 hover:text-brand-300 underline">Chat with us directly</a></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </main>
+
+                    {/* FOOTER */}
+                    <footer className="bg-brand-950 text-brand-100 py-16 border-t border-brand-900">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+                            <div className="mb-6 flex justify-center"><Logo light /></div>
+                            <p className="text-sm mb-6 leading-relaxed text-brand-200/80">Revolutionizing car care with premium low-water technology.</p>
+                            <p className="text-xs text-brand-400">&copy; {new Date().getFullYear()} Seven Wipe. All rights reserved.</p>
+                        </div>
+                    </footer>
+
+                    <BookingModal 
+                        isOpen={isModalOpen} 
+                        onClose={() => setIsModalOpen(false)} 
+                        preSelectedPlan={selectedPlanDetails.plan}
+                        preSelectedFrequency={selectedPlanDetails.frequency}
+                    />
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
